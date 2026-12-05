@@ -4,7 +4,7 @@ A local semantic index of a codebase: every class, function and method, where it
 Agents and tools can read one function instead of a 12,000-line file, and ask "who calls this?" without
 searching text.
 
-The index is a graph in the shape of [reflective-rust](../reflective-rust)'s Compiler Semantic Graph
+The index is a graph in the shape of [reflective-rust](https://github.com/zachshallbetter/reflective-rust)'s Compiler Semantic Graph
 (`rr-csg-0.1`): nodes with spans and a minimum access level, typed edges, and a provenance. That means the
 same access-aware slicing works on it. The extensions it needs beyond Rust (class and method nodes, and an
 `extractor` provenance for syntax-level facts) are documented as a draft in [docs/SCHEMA.md](docs/SCHEMA.md).
@@ -89,8 +89,8 @@ idx.slice("py:app.py::main", radius=1, access="member")
 
 ## Numbers
 
-On titan-node (343 Python files): 3,891 symbols, 6,531 resolved calls and 727 `refs`, about 2 s for a cold build and
-0.2 s warm. On Jellybean's `mac/` package (269 Swift files) with `--swift-calls`: 7,186 symbols, 9,631 calls and 130
+On a private codebase of 343 Python files: 3,891 symbols, 6,531 resolved calls and 727 `refs`, about 2 s for a cold build and
+0.2 s warm. On a private Swift package of 269 files with `--swift-calls`: 7,186 symbols, 9,631 calls and 130
 `refs`. A cold run is the build plus a few seconds to read the store (1 min 44 s here, with the package's scratch build
 already present); after a Swift file changes, about 15 s (an incremental build and the read); otherwise 0.2 s.
 
