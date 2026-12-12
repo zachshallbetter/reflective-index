@@ -1,0 +1,28 @@
+{
+  "id": "index-architecture",
+  "title": "Reflective Index module graph",
+  "extractor": {
+    "command": [
+      "python3",
+      ".github/projections/index-architecture/extract.py"
+    ],
+    "sources": [
+      ".github/projections/index-architecture/extract.py"
+    ]
+  },
+  "renderer": "architecture",
+  "execution": {
+    "scope": [
+      "src/reflective_index/**",
+      ".github/projections/index-architecture/**"
+    ],
+    "network": false,
+    "determinism": "pure"
+  },
+  "presentation": {
+    "rendererOptions": {
+      "colorBy": "kind",
+      "icon": "/data/icon"
+    }
+  }
+}
