@@ -4,6 +4,15 @@ A local semantic index of a codebase: every class, function and method, where it
 Agents and tools can read one function instead of a 12,000-line file, and ask "who calls this?" without
 searching text.
 
+## Repository map
+
+The CLI and MCP server use the same index. Python and Swift source extractors
+supply its facts, and IndexStore adds Swift call and reference data.
+
+[![The CLI and MCP server share the Reflective Index graph, backed by the Python and Swift extractors and IndexStore](docs/diagrams/index-architecture-dark.png)](docs/diagrams/index-architecture-dark.png)
+
+[Source and refresh command](docs/diagrams/README.md) · [GitHub Next Projections](https://github.com/githubnext/projections).
+
 The index is a graph in the shape of [reflective-rust](https://github.com/zachshallbetter/reflective-rust)'s Compiler Semantic Graph
 (`rr-csg-0.1`): nodes with spans and a minimum access level, typed edges, and a provenance. That means the
 same access-aware slicing works on it. The extensions it needs beyond Rust (class and method nodes, and an
@@ -100,11 +109,7 @@ already present); after a Swift file changes, about 15 s (an incremental build a
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-## Repository map
-
-[![Reflective Index CLI and MCP entry points share the index, which uses the Python and Swift extractors and IndexStore.](docs/diagrams/index-architecture-dark.png)](docs/diagrams/index-architecture-dark.png)
-
-Generated with [GitHub Next’s Projections](https://github.com/githubnext/projections) from [reflective_index](https://github.com/zachshallbetter/reflective-index/tree/094d3c04e435f7d0cb0793f24547c01039f5b73c/src/reflective_index) at `094d3c04`. Refresh locally with `./docs/diagrams/refresh.sh <git-revision>` and update the source link to that revision.
+## Repository structure
 
 - `src/reflective_index/`: the package. `python_extractor.py` and `swift_extractor.py` read source, `graph.py` holds the
   graph, `indexstore.py` reads Swift's compiler index store, `cli.py` is the `reflective-index` command and `mcp.py` the
