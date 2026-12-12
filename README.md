@@ -102,6 +102,10 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 ## Repository map
 
+[![Reflective Index CLI and MCP entry points share the index, which uses the Python and Swift extractors and IndexStore.](docs/diagrams/index-architecture-dark.png)](docs/diagrams/index-architecture-dark.png)
+
+Generated with [GitHub Next’s Projections](https://github.com/githubnext/projections) from [reflective_index](https://github.com/zachshallbetter/reflective-index/tree/094d3c04e435f7d0cb0793f24547c01039f5b73c/src/reflective_index) at `094d3c04`. Refresh locally with `./docs/diagrams/refresh.sh <git-revision>` and update the source link to that revision.
+
 - `src/reflective_index/`: the package. `python_extractor.py` and `swift_extractor.py` read source, `graph.py` holds the
   graph, `indexstore.py` reads Swift's compiler index store, `cli.py` is the `reflective-index` command and `mcp.py` the
   `reflective-index-mcp` server.
