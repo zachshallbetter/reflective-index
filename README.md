@@ -1,4 +1,4 @@
-# reflective-index
+# Reflective Index
 
 A local semantic index of a codebase: every class, function and method, where it lives, and how they connect.
 Agents and tools can read one function instead of a 12,000-line file, and ask "who calls this?" without
