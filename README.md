@@ -1,15 +1,17 @@
 # reflective-index
 
-A local semantic index of a codebase: every class, function and method, where it lives, and how they connect.
-Agents and tools can read one function instead of a 12,000-line file, and ask "who calls this?" without
-searching text.
+**Find definitions and trace callers in a local code index.** The CLI and MCP server use a shared graph to find symbols, locations, and relationships in Python and Swift.
+
+[![license](https://img.shields.io/badge/license-MIT-007ec6)](LICENSE) [![package](https://img.shields.io/badge/package-0.1.0-1bb39c)](pyproject.toml)
+
+> Swift call and reference coverage depends on compiler IndexStore data.
 
 ## Repository map
 
 The CLI and MCP server use the same index. Python and Swift source extractors
 supply its facts, and IndexStore adds Swift call and reference data.
 
-[![The CLI and MCP server share the Reflective Index graph, backed by the Python and Swift extractors and IndexStore](docs/diagrams/index-architecture-dark.png)](docs/diagrams/index-architecture-dark.png)
+<a href="docs/diagrams/index-architecture-dark.png"><img width="640" alt="The CLI and MCP server share the Reflective Index graph, backed by the Python and Swift extractors and IndexStore" src="docs/diagrams/index-architecture-dark.png"></a>
 
 [Source and refresh command](docs/diagrams/README.md) · [GitHub Next Projections](https://github.com/githubnext/projections).
 
