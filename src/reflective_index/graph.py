@@ -107,22 +107,26 @@ class Index:
 
     def _swift_packages(self, old: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """Each SwiftPM package's call and reference edges: reused while Swift paths and contents match, else read
-        from its index store after an incremental build (one scratch build per package, in the cache directory, never
-        the package's own .build)."""
+        from its index store after an incremental build (never the package's own .build)."""
         swift = [r for r in self.files if r.endswith(".swift") and "facts" in self.files[r]]
         out: dict[str, dict[str, Any]] = {}
         for pkg in swift_extractor.find_packages(str(self.root), swift):
             mine = sorted(r for r in swift if pkg == "" or r.startswith(pkg + os.sep))
             inputs = "\0".join(f"{r}\0{self.files[r]['hash']}" for r in mine)
-            key = _sha(f"v{FACTS_VERSION}\0{inputs}".encode())
+            key = _sha(f"v{FACTS_VERSION}\0build-tests\0{inputs}".encode())
             if old.get(pkg, {}).get("key") == key:
                 out[pkg] = old[pkg]
                 continue
-            scratch = str(self.cache_path.parent / "swiftpm" / (pkg.replace(os.sep, "_") or "root"))
-            if not swift_extractor.build_index(str(self.root), pkg, scratch):
+            scratch = self.cache_path.parent / "swiftpm" / (pkg.replace(os.sep, "_") or "root")
+            # Keep a failed test build's partial index separate from the source-only fallback.
+            test_scratch = self.cache_path.parent / "swiftpm-tests" / scratch.name
+            tests_indexed = swift_extractor.build_index(str(self.root), pkg, str(test_scratch), tests=True)
+            if tests_indexed:
+                scratch = test_scratch
+            elif not swift_extractor.build_index(str(self.root), pkg, str(scratch)):
                 out[pkg] = {"key": None, "edges": [], "outside": 0, "unplaced": {}, "error": "swift build failed"}
                 continue
-            store = indexstore.find_store(scratch)
+            store = indexstore.find_store(str(scratch))
             spans = [(r, n["span"]["start_line"], n["span"]["end_line"], n["id"], n["name"])
                      for r in mine for n in self.files[r]["facts"]["nodes"]
                      if n["kind"] in ("function", "method", "property")]
@@ -133,7 +137,8 @@ class Index:
             except (indexstore.IndexStoreError, OSError) as exc:
                 out[pkg] = {"key": None, "edges": [], "outside": 0, "unplaced": {}, "error": str(exc)[:200]}
                 continue
-            out[pkg] = {"key": key, "edges": edges, "outside": outside, "unplaced": unplaced}
+            out[pkg] = {"key": key, "edges": edges, "outside": outside, "unplaced": unplaced,
+                        "tests_indexed": tests_indexed}
         return out
 
     def _resolve_module(self, dotted: str, importer: str) -> str | None:
@@ -289,9 +294,19 @@ class Index:
                     notes.append(f"{k} call{'s' if k != 1 else ''} in this {n['kind']} couldn't be resolved (a local name, "
                                  f"a parameter, a method on an object); {confirm} (read it with read_symbol).")
         elif nid.startswith("swift:"):
-            if not self.package_edges:
-                notes.append("Swift calls weren't indexed (build with --swift-calls); the list is empty for that reason.")
-            elif which == "callers":
+            rel = n["span"]["file"]
+            pkg = max((p for p in self.package_edges if not p or rel.startswith(p + os.sep)),
+                      key=len, default=None)
+            if pkg is None:
+                notes.append("No SwiftPM call data for this file; use --swift-calls on a SwiftPM package.")
+                return notes
+            coverage = self.package_edges[pkg]
+            if coverage.get("error"):
+                notes.append(f"Swift call indexing failed: {coverage['error']}.")
+                return notes
+            if not coverage["tests_indexed"]:
+                notes.append("The Swift test-target build failed; this index contains calls from source targets only.")
+            if which == "callers":
                 places = self.unplaced.get(nid, [])
                 if places:
                     where = ", ".join(f"{f}:{ln}" for f, ln in places[:8]) + (" …" if len(places) > 8 else "")
