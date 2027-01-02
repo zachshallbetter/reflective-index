@@ -90,6 +90,10 @@ class TestSwiftCalls(unittest.TestCase):
             # A computed property is a node, and calls made in it are its calls.
             self.assertEqual(idx.nodes[f"{p}::Jordan.total"]["kind"], "property")
             self.assertIn((f"{p}::Jordan.total", f"{p}::helper(_:)"), calls)
+            self.assertEqual(idx.nodes[f"{p}::Jordan.inlineTotal"]["kind"], "property")
+            self.assertIn((f"{p}::Jordan.inlineTotal", f"{p}::helper(_:)"), calls)
+            self.assertIn((f"{p}::Jordan.readInlineTotal()", f"{p}::Jordan.inlineTotal"), calls)
+            self.assertNotIn(f"{p}::Jordan.stored", idx.nodes)
             # A function named without being called is a reference.
             self.assertEqual({n["id"] for n in idx.referrers(f"{p}::helper(_:)")}, {f"{p}::Jordan.pick()"})
             report = idx.report(f"{p}::helper(_:)", "callers")

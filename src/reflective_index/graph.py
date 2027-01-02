@@ -21,7 +21,7 @@ from . import indexstore, python_extractor, swift_extractor
 
 SCHEMA = "rr-csg-0.1+ri-ext-draft"
 ACCESS_ORDER = ("public", "member", "owner", "administrator")   # reflective-rust's AccessLevel, lowest first
-FACTS_VERSION = 5   # bump when an extractor's facts change shape, so cached facts are re-read
+FACTS_VERSION = 6   # bump when an extractor's facts change shape, so cached facts are re-read
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "build", "dist", ".build", "DerivedData",
              ".reflective-index"}
 MAX_FILE_BYTES = 2_000_000
@@ -295,8 +295,8 @@ class Index:
                 places = self.unplaced.get(nid, [])
                 if places:
                     where = ", ".join(f"{f}:{ln}" for f, ln in places[:8]) + (" …" if len(places) > 8 else "")
-                    notes.append(f"also named at {where}, inside code the index doesn't model (a closure in a stored "
-                                 f"property, a one-line property, a top-level statement); read those lines.")
+                    notes.append(f"also named at {where}, inside code the index doesn't model "
+                                 f"(a stored property initializer or a top-level statement); read those lines.")
                 notes.append("Swift links come from the compiler's index for this package only: code in other targets "
                              "(an app, widget or extension built by Xcode) isn't seen.")
             elif not self.callees(nid) and not self.referenced(nid):

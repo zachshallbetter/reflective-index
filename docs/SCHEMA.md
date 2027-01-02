@@ -29,7 +29,7 @@ edge   { from, to, relationship, minimum_access }
 | `enum` | a Swift enum |
 | `protocol` | a Swift protocol |
 | `extension` | a Swift extension; the members it declares belong to the extended type |
-| `property` | a Swift property written over several lines (computed, like a SwiftUI `body`, or set by a closure): code runs in it |
+| `property` | a Swift property with an inline getter body or a declaration written over several lines |
 
 `module` and `function` keep their rr-csg meaning.
 
@@ -62,7 +62,7 @@ swift:<path>                         a file
 swift:<path>::<Type>                 a type (nested: Outer.Inner)
 swift:<path>::<Type>.<member>        a method or initializer, with its argument labels: Model.load(from:), Model.init()
 swift:<path>::<function>             a top-level function
-swift:<path>::<Type>.<property>      a multi-line property: View.body
+swift:<path>::<Type>.<property>      an indexed property: View.body
 swift:<path>::extension <Type>       an extension (a second one in the same file: extension <Type> #2)
 ```
 

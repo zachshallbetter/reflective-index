@@ -34,7 +34,7 @@ same access-aware slicing works on it. The extensions it needs beyond Rust (clas
 | Language | Extractor | Nodes | Edges |
 |---|---|---|---|
 | Python | standard library `ast` | module, class, function, method | contains, imports, calls, refs, inherits |
-| Swift | `sourcekit-lsp` over stdio: document symbols per file; for a SwiftPM package, calls and references read from the compiler's index store through the toolchain's `libIndexStore` (`--swift-calls`) | module, class, struct, enum, protocol, extension, function, method, property (one written over several lines, like a view's `body`) | contains, calls, refs |
+| Swift | `sourcekit-lsp` over stdio: document symbols per file; for a SwiftPM package, calls and references read from the compiler's index store through the toolchain's `libIndexStore` (`--swift-calls`) | module, class, struct, enum, protocol, extension, function, method, property (inline computed properties and multi-line declarations) | contains, calls, refs |
 
 ## Use
 
@@ -57,7 +57,7 @@ Swift calls are linked for SwiftPM packages only, and only when asked (`--swift-
 each package is built with `swift build --enable-index-store` into the cache directory (one scratch build per package,
 incremental, never the package's own `.build`), and the index store that build writes is read directly through the
 toolchain's `libIndexStore` (over `ctypes`, no language server). Each call is attributed to the innermost function,
-method or multi-line property around it (a call in a closure belongs to the function the closure is in); a function
+method or indexed property around it (a call in a closure belongs to the function the closure is in); a function
 named without being called (`#selector(f)`, `let g = f`) is a `refs` edge; a place nothing modelled encloses is listed
 in the answer's note. A call into the SDK or anything outside the tree isn't an edge. The edges are reused until one of
 the package's Swift file paths or contents change. Files outside a package (an Xcode project's) get structure only.
