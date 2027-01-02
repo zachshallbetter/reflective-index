@@ -101,6 +101,15 @@ class TestSwiftCalls(unittest.TestCase):
             again = Index(d, cache=Path(d) / ".ri" / "c.json", swift_calls=True).build()
             self.assertEqual({(e["from"], e["to"]) for e in again.edges if e["relationship"] == "calls"}, calls)
 
+            old = Path(d) / "Pkg" / "Sources" / "Pkg" / "Calls.swift"
+            old.rename(old.with_name("Renamed.swift"))
+            renamed = Index(d, cache=Path(d) / ".ri" / "c.json", swift_calls=True).build()
+            self.assertEqual(
+                {(e["from"], e["to"]) for e in renamed.edges if e["relationship"] == "calls"},
+                {(a.replace("Calls.swift", "Renamed.swift"),
+                  b.replace("Calls.swift", "Renamed.swift")) for a, b in calls},
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,7 +60,7 @@ toolchain's `libIndexStore` (over `ctypes`, no language server). Each call is at
 method or multi-line property around it (a call in a closure belongs to the function the closure is in); a function
 named without being called (`#selector(f)`, `let g = f`) is a `refs` edge; a place nothing modelled encloses is listed
 in the answer's note. A call into the SDK or anything outside the tree isn't an edge. The edges are reused until one of
-the package's Swift files changes. Files outside a package (an Xcode project's) get structure only.
+the package's Swift file paths or contents change. Files outside a package (an Xcode project's) get structure only.
 
 ### Reading an answer
 
