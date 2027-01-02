@@ -100,10 +100,17 @@ def extract(rel: str, source: str, access: str) -> dict[str, Any]:
             return {"name": n.id}
         return None
 
-    def record(nid: str, roots: list[ast.AST], cls: str | None) -> None:
+    def record(nid: str, roots: list[ast.AST], cls: str | None,
+               parameters: frozenset[str] = frozenset(), receiver: str | None = None) -> None:
         """This scope's calls, and the functions it names without calling (used as values)."""
         found = own_nodes(roots)
         called = {id(c.func) for c in found if isinstance(c, ast.Call)}
+
+        def shadowed(d: dict[str, Any]) -> bool:
+            if "name" in d:
+                return d["name"] in parameters
+            return d["base"] in parameters and d["base"] != receiver
+
         # A local name bound to a function and then called is a call to that function: `f = f or m.g; f(x)` calls
         # m.g wherever the default is what runs (a caller can still pass its own).
         aliases: dict[str, list[dict[str, Any]]] = {}
@@ -113,7 +120,7 @@ def extract(rel: str, source: str, access: str) -> dict[str, Any]:
                     [n.value.body, n.value.orelse] if isinstance(n.value, ast.IfExp) else [n.value])
                 for v in vals:
                     d = ref_desc(v, cls)
-                    if d:
+                    if d and not shadowed(d):
                         aliases.setdefault(n.targets[0].id, []).append(d)
         for n in found:
             if isinstance(n, ast.Call):
@@ -122,10 +129,10 @@ def extract(rel: str, source: str, access: str) -> dict[str, Any]:
                     for a in aliases[d["name"]]:
                         calls.append([nid, {**a, "via": d["name"], "line": n.lineno}])
                 elif d:
-                    calls.append([nid, {**d, "cls": cls, "line": n.lineno}])
+                    calls.append([nid, {**d, "cls": cls, "shadowed": shadowed(d), "line": n.lineno}])
             elif id(n) in called or not isinstance(getattr(n, "ctx", None), ast.Load):
                 continue
-            elif (d := ref_desc(n, cls)) is not None:
+            elif (d := ref_desc(n, cls)) is not None and not shadowed(d):
                 refs.append([nid, {**d, "line": n.lineno}])
 
     def visit(body: list[ast.stmt], prefix: str, parent: str, cls: str | None) -> None:
@@ -133,8 +140,13 @@ def extract(rel: str, source: str, access: str) -> dict[str, Any]:
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 qual = f"{prefix}{n.name}"
                 nid = add(n, qual, "method" if cls else "function", parent)
-                # the body and the defaults, not the decorators (those run once, at definition)
-                record(nid, list(n.body) + list(n.args.defaults) + [d for d in n.args.kw_defaults if d], cls)
+                args = n.args
+                positional = args.posonlyargs + args.args
+                parameters = frozenset(arg.arg for arg in
+                                       (*positional, *args.kwonlyargs, args.vararg, args.kwarg) if arg is not None)
+                receiver = positional[0].arg if cls and positional and positional[0].arg in ("self", "cls") else None
+                record(nid, n.body, cls, parameters, receiver)
+                record(nid, list(args.defaults) + [d for d in args.kw_defaults if d], cls)
                 visit(n.body, f"{qual}.", nid, None)
             elif isinstance(n, ast.ClassDef):
                 qual = f"{prefix}{n.name}"

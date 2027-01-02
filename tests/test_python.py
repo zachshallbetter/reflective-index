@@ -113,6 +113,34 @@ class PythonIndexTest(unittest.TestCase):
         self.assertEqual({n["id"] for n in self.idx.referrers("py:pkg/store.py::read")}, {"py:wire.py::later"})
         self.assertIn("py:wire.py::run", {n["id"] for n in self.idx.callers("py:pkg/store.py::read")})
 
+    def test_parameters_shadow_module_definitions_and_imports(self):
+        (self.root / "shadow.py").write_text(textwrap.dedent("""\
+            import pkg.store as st
+            from pkg.store import load
+
+            def target():
+                return 1
+
+            def shadowed(target, /, *load, st, **len):
+                target()
+                load()
+                st.read("x")
+                len()
+                return target, load, st.read
+
+            def control(target=target()):
+                return load("x"), st.read("x")
+            """))
+        self.idx.build()
+        shadowed = "py:shadow.py::shadowed"
+        self.assertEqual(self.idx.callees(shadowed), [])
+        self.assertEqual(self.idx.referenced(shadowed), [])
+        self.assertEqual(self.idx.unresolved_in[shadowed], 4)
+        self.assertEqual(
+            {n["id"] for n in self.idx.callees("py:shadow.py::control")},
+            {"py:shadow.py::target", "py:pkg/store.py::load", "py:pkg/store.py::read"},
+        )
+
     def test_answers_say_when_they_may_be_short(self):
         # cb("p") reaches st.read through the alias; json.dumps and len leave the repo and aren't gaps
         self.assertEqual(self.idx.unresolved_in.get("py:wire.py::run", 0), 0)
