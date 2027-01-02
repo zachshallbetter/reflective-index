@@ -8,6 +8,9 @@ public struct Jordan {
     var total: Int {
         helper(3) + Leo.count()
     }
+    /* 🔎 */ var inlineTotal: Int { helper(4) }
+    var stored: (Int) -> Int = { helper($0) }
+    func readInlineTotal() -> Int { inlineTotal }
 }
 
 public enum Leo {

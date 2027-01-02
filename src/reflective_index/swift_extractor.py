@@ -2,8 +2,7 @@
 
 Structure, one file at a time (`extract`), from `textDocument/documentSymbol`. It's syntactic, so a file needs no build:
   nodes     module, class, struct, enum, protocol, extension, function, method (initializers are methods), and
-            property for a property written over several lines (a computed one, like a SwiftUI view's `body`, or one
-            set by a closure): code runs in it, so calls are made from it
+            property for an inline computed property or a property written over several lines
   contains  parent → child
 Calls, for a SwiftPM package: `build_index` builds it with indexing on, and indexstore.py reads the store it writes.
 
@@ -20,14 +19,14 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import re
 import subprocess
 import threading
 from typing import Any
 
 LANGUAGE = "swift"
 
-# LSP SymbolKind → node kind. A one-line property, an enum case or a variable isn't a node (Python has none either);
-# a property written over several lines is (PROPERTY_KINDS), since code runs in it.
+# LSP SymbolKind → node kind. Properties are filtered below; enum cases and stored variables are not modeled.
 KINDS = {5: "class", 23: "struct", 10: "enum", 11: "protocol", 3: "extension", 6: "method", 9: "method",
          12: "function"}
 PROPERTY_KINDS = {7, 13}
@@ -151,13 +150,24 @@ def extract(rel: str, source: str, access: str, lsp: LSP | None = None) -> dict[
         seen[nid] = n
         return nid if n == 1 else f"{nid} #{n}"
 
+    def has_inline_body(symbol: dict[str, Any], line: int) -> bool:
+        selection = symbol.get("selectionRange", {}).get("end")
+        if not selection or selection["line"] != line - 1 or not 1 <= line <= len(lines):
+            return False
+        # SourceKit positions use UTF-16 code units. Inspect only this symbol's
+        # range after its name. A stored initializer has an '=' before its brace.
+        start = selection["character"] * 2
+        end = symbol["range"]["end"]["character"] * 2
+        suffix = lines[line - 1].encode("utf-16-le")[start:end].decode("utf-16-le")
+        return re.match(r"\s*:[^={};/]+\{", suffix) is not None
+
     def visit(syms: list[dict[str, Any]], type_path: str, parent: str) -> None:
         for s in syms:
             kind = KINDS.get(s.get("kind"))
             name = str(s.get("name") or "")
             start = s["range"]["start"]["line"] + 1
             end = max(start, s["range"]["end"]["line"] + 1)
-            if s.get("kind") in PROPERTY_KINDS and end > start:
+            if s.get("kind") in PROPERTY_KINDS and (end > start or has_inline_body(s, start)):
                 kind = "property"
             if not kind or not name:
                 continue
