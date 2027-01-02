@@ -106,14 +106,15 @@ class Index:
         return self
 
     def _swift_packages(self, old: dict[str, Any]) -> dict[str, dict[str, Any]]:
-        """Each SwiftPM package's call and reference edges: reused while none of its Swift files changed, else read
+        """Each SwiftPM package's call and reference edges: reused while Swift paths and contents match, else read
         from its index store after an incremental build (one scratch build per package, in the cache directory, never
         the package's own .build)."""
         swift = [r for r in self.files if r.endswith(".swift") and "facts" in self.files[r]]
         out: dict[str, dict[str, Any]] = {}
         for pkg in swift_extractor.find_packages(str(self.root), swift):
             mine = sorted(r for r in swift if pkg == "" or r.startswith(pkg + os.sep))
-            key = _sha((f"v{FACTS_VERSION}" + "".join(self.files[r]["hash"] for r in mine)).encode())
+            inputs = "\0".join(f"{r}\0{self.files[r]['hash']}" for r in mine)
+            key = _sha(f"v{FACTS_VERSION}\0{inputs}".encode())
             if old.get(pkg, {}).get("key") == key:
                 out[pkg] = old[pkg]
                 continue
