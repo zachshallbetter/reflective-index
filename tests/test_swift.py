@@ -75,6 +75,18 @@ class TestSwiftStructure(unittest.TestCase):
 
 @unittest.skipUnless(HAS_SWIFT and os.environ.get("RI_SWIFT_CALLS", "1") != "0", "no Swift toolchain")
 class TestSwiftCalls(unittest.TestCase):
+    def test_failed_test_build_preserves_source_calls_and_reports_the_gap(self):
+        with tempfile.TemporaryDirectory() as d:
+            package = Path(d) / "Pkg"
+            shutil.copytree(FIX / "Pkg", package)
+            test_file = package / "Tests" / "PkgTests" / "CallsTests.swift"
+            test_file.write_text(test_file.read_text() + '\n#error("fixture: test build fails")\n')
+            idx = Index(d, swift_calls=True).build()
+            plan = "swift:Pkg/Sources/Pkg/Calls.swift::Jordan.plan()"
+            self.assertIn("Jordan.step()", idx.report(plan, "callees"))
+            self.assertIn("source targets only", idx.report(plan, "callers"))
+            self.assertFalse(idx.callers(plan))
+
     def test_calls_from_the_index_store(self):
         with tempfile.TemporaryDirectory() as d:
             shutil.copytree(FIX / "Pkg", Path(d) / "Pkg")
@@ -86,6 +98,9 @@ class TestSwiftCalls(unittest.TestCase):
             self.assertIn((f"{p}::Jordan.step()", f"{p}::helper(_:)"), calls)
             self.assertNotIn(f"{p}::Leo.count()", {a for a, _ in calls}, "Array.count is the SDK's: no edge")
             self.assertEqual([n["id"] for n in idx.callers(f"{p}::Jordan.step()")], [f"{p}::Jordan.plan()"])
+            test_plan = "swift:Pkg/Tests/PkgTests/CallsTests.swift::CallsTests.testPlan()"
+            self.assertIn(test_plan, idx.nodes)
+            self.assertIn((test_plan, f"{p}::Jordan.plan()"), calls)
             self.assertIn((f"{p}::Jordan.viaSelf()", f"{p}::Jordan.note()"), calls, "a static call through Self")
             # A computed property is a node, and calls made in it are its calls.
             self.assertEqual(idx.nodes[f"{p}::Jordan.total"]["kind"], "property")

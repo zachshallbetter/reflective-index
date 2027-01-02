@@ -202,8 +202,14 @@ def find_packages(root: str, rels: list[str]) -> list[str]:
     return sorted(dirs)
 
 
-def build_index(root: str, package: str, scratch: str, timeout: int = 1800) -> bool:
-    """`swift build` into its own scratch path (never the package's own .build), which writes the index store."""
-    r = subprocess.run(["swift", "build", "--enable-index-store", "--package-path", os.path.join(root, package),
-                        "--scratch-path", scratch], capture_output=True, timeout=timeout)
+def build_index(root: str, package: str, scratch: str, timeout: int = 1800, *, tests: bool = False) -> bool:
+    """Build into a separate scratch path to write compiler index data."""
+    command = ["swift", "build", "--enable-index-store", "--package-path", os.path.join(root, package),
+               "--scratch-path", scratch]
+    if tests:
+        command.append("--build-tests")
+    try:
+        r = subprocess.run(command, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False
     return r.returncode == 0

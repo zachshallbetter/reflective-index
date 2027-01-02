@@ -54,8 +54,9 @@ A symbol is its id (`py:path/file.py::Class.method`, `swift:Sources/App/Model.sw
 that matches exactly one symbol.
 
 Swift calls are linked for SwiftPM packages only, and only when asked (`--swift-calls`, or `Index(..., swift_calls=True)`):
-each package is built with `swift build --enable-index-store` into the cache directory (one scratch build per package,
-incremental, never the package's own `.build`), and the index store that build writes is read directly through the
+each package is built with `swift build --build-tests --enable-index-store` into the cache directory.
+Tests are compiled for indexing. If they fail to build, the index falls back to a separate source-only build and
+reports the missing test coverage in call queries. The compiler's index store is read directly through the
 toolchain's `libIndexStore` (over `ctypes`, no language server). Each call is attributed to the innermost function,
 method or multi-line property around it (a call in a closure belongs to the function the closure is in); a function
 named without being called (`#selector(f)`, `let g = f`) is a `refs` edge; a place nothing modelled encloses is listed
