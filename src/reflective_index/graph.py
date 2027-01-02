@@ -21,7 +21,7 @@ from . import indexstore, python_extractor, swift_extractor
 
 SCHEMA = "rr-csg-0.1+ri-ext-draft"
 ACCESS_ORDER = ("public", "member", "owner", "administrator")   # reflective-rust's AccessLevel, lowest first
-FACTS_VERSION = 4   # bump when an extractor's facts change shape, so cached facts are re-read
+FACTS_VERSION = 5   # bump when an extractor's facts change shape, so cached facts are re-read
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "build", "dist", ".build", "DerivedData",
              ".reflective-index"}
 MAX_FILE_BYTES = 2_000_000
@@ -179,6 +179,8 @@ class Index:
                     from_map[local] = f"py:{target}::{name}"
                     edge(mod, f"py:{target}", "imports")
             def resolve(d: dict[str, Any]) -> str | None:
+                if d.get("shadowed"):
+                    return None
                 if "name" in d:
                     nm = d["name"]
                     return f"{mod}::{nm}" if f"{mod}::{nm}" in self.nodes else from_map.get(nm)
@@ -191,6 +193,8 @@ class Index:
             def outside(d: dict[str, Any]) -> bool:
                 """Known to leave the repo: a builtin, or something from a module that isn't in it (the standard library,
                 a package). Not a gap in the answer, so not counted as one."""
+                if d.get("shadowed"):
+                    return False
                 if "name" in d:
                     nm = d["name"]
                     return (nm in facts["from_imports"] and nm not in from_map) or (
